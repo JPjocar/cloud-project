@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#153e39">
+  <title>ResilienceLab · Matrícula universitaria</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="section2.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/" aria-label="ResilienceLab, inicio"><span class="brand-mark">R</span>Resilience<span>Lab</span></a><span class="environment">Servicios Cloud <span>•</span> Entorno de demostración</span></header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">PORTAL ACADÉMICO / LABORATORIO DISTRIBUIDO</p><h1>Aprender, conectar.<br>Seguir adelante.</h1><p class="intro-text">Gestiona matrículas y explora la disponibilidad del sistema.<br>Una plataforma local para investigar resiliencia con datos reales.</p></div><aside class="lab-note"><span class="note-icon" aria-hidden="true">↗</span><h2>Un pequeño laboratorio.<br>Un sistema distribuido.</h2><p>Cada solicitud puede atenderse desde una instancia diferente. Observa cuál responde mientras utilizas el portal.</p><div class="instance-line"><span id="status-dot" class="status-dot"></span><span id="instance" aria-live="polite">Conectando al backend…</span></div></aside></section>
+    <nav class="view-tabs" aria-label="Vistas del portal"><button type="button" data-tab="enrollment" aria-current="page">Matrícula</button><button type="button" data-tab="admin">Cursos y cupos</button><button type="button" data-tab="system">Estado del sistema</button></nav>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div class="workspace">
+      <section class="catalog" aria-labelledby="catalog-title"><div class="section-heading"><div><p class="eyebrow">01 / EXPLORA</p><h2 id="catalog-title">Cursos disponibles</h2></div><button id="refresh" class="button-secondary" type="button">↻ Actualizar</button></div><p class="section-description">Selecciona un curso para completar tu matrícula.</p><div id="courses" class="course-grid" aria-live="polite"><p>Cargando cursos…</p></div></section>
+      <aside class="enrollment-panel" aria-labelledby="enrollment-title"><p class="eyebrow">02 / INSCRÍBETE</p><h2 id="enrollment-title">Registrar matrícula</h2><p class="section-description">Utiliza únicamente datos ficticios.</p><form id="enrollment-form"><label for="student-id">Código de estudiante</label><input id="student-id" name="studentId" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_-]{2,31}" placeholder="Ej. EST-2026001" autocomplete="off"><label for="student-name">Nombre completo</label><input id="student-name" name="studentName" required minlength="2" maxlength="100" placeholder="Ej. Alex Rivera" autocomplete="off"><label for="course-select">Curso</label><select id="course-select" name="courseId" required><option value="">Selecciona un curso</option></select><div id="selection-summary" class="selection-summary">Elige un curso del catálogo.</div><button id="submit" class="button-primary" type="submit">Confirmar matrícula <span aria-hidden="true">→</span></button><p class="form-footnote">La matrícula se confirma al reservar un cupo en la base de datos.</p></form></aside>
+    </div>
+    <section class="history" aria-labelledby="history-title"><div class="section-heading"><div><p class="eyebrow">03 / CONSULTA</p><h2 id="history-title">Matrículas registradas</h2></div><span class="small-label">Últimas 100 matrículas</span></div><form id="filter-form" class="filter-form"><label for="filter-student">Código de estudiante</label><input id="filter-student" name="filter" placeholder="Todos los estudiantes" maxlength="32"><button class="button-secondary" type="submit">Consultar</button><button id="clear-filter" class="button-link" type="button">Ver todas</button></form><div class="table-wrap"><table><thead><tr><th>Registro</th><th>Estudiante</th><th>Curso</th><th>Fecha</th><th>Estado</th></tr></thead><tbody id="enrollments"><tr><td colspan="5">Cargando matrículas…</td></tr></tbody></table></div></section>
+    <section class="view-section" data-view="admin" hidden aria-labelledby="admin-title">
+      <div class="section-heading"><div><p class="eyebrow">CONTROL ACADÉMICO</p><h2 id="admin-title">Cursos y disponibilidad</h2></div><button id="refresh-admin" class="button-secondary" type="button">↻ Actualizar cupos</button></div>
+      <p class="section-description">Vista de consulta administrativa. Los cambios de cupo se realizan al confirmar matrículas.</p>
+      <div id="admin-summary" class="summary-grid" aria-live="polite"></div>
+      <div class="table-wrap"><table><thead><tr><th>Curso</th><th>Capacidad</th><th>Matriculados</th><th>Cupos libres</th><th>Ocupación</th></tr></thead><tbody id="admin-courses"><tr><td colspan="5">Cargando cursos…</td></tr></tbody></table></div>
+    </section>
+    <section class="view-section" data-view="system" hidden aria-labelledby="system-title">
+      <div class="section-heading"><div><p class="eyebrow">OBSERVABILIDAD / EN VIVO</p><h2 id="system-title">Estado del sistema</h2></div><button id="refresh-system" class="button-secondary" type="button">↻ Comprobar ahora</button></div>
+      <p id="system-checked" class="section-description">Consulta el estado de las instancias configuradas.</p>
+      <div id="system-summary" class="summary-grid" aria-live="polite"></div><div id="instance-cards" class="instance-grid"></div>
+      <div class="monitoring-links"><a id="grafana-link" class="button-secondary" target="_blank" rel="noopener">Abrir Grafana ↗</a><a id="prometheus-link" class="button-secondary" target="_blank" rel="noopener">Abrir Prometheus ↗</a></div>
+      <h3>Resultados de los experimentos</h3><p class="section-description">Ejecuciones reales guardadas desde las pruebas. La latencia y los errores dependen de la carga y de este equipo.</p>
+      <div class="table-wrap"><table><thead><tr><th>Escenario</th><th>Réplicas</th><th>Solicitudes/s</th><th>Media</th><th>p95</th><th>Errores</th></tr></thead><tbody id="lab-results"><tr><td colspan="6">Aún no hay resultados.</td></tr></tbody></table></div>
+      <h3 class="events-title">Eventos del laboratorio</h3><ol id="lab-events" class="event-list"></ol>
+    </section>
+    <footer><span>ResilienceLab <span class="footer-divider">/</span> Matrícula universitaria distribuida</span><span>Datos ficticios · Ejecución local</span></footer>
+  </main>
+</body>
+</html>

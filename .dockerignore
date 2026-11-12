@@ -1,0 +1,7 @@
+.git
+.env
+**/node_modules
+artifacts
+docs
+prompt_master.md
+REGISTRO_CAMBIOS_Y_LIMPIEZA.txt

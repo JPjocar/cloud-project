@@ -1,0 +1,217 @@
+name: resiliencelab
+
+x-backend: &backend
+  image: resiliencelab-backend:section2
+  restart: unless-stopped
+  init: true
+  environment: &api-env
+    PGHOST: postgres
+    PGPORT: 5432
+    PGDATABASE: ${POSTGRES_DB:-resiliencelab}
+    PGUSER: resiliencelab_api
+    PGPASSWORD: ${API_DB_PASSWORD:?Ejecuta scripts/start.ps1}
+    LAB_TOKEN: ${LAB_TOKEN:?Ejecuta scripts/start.ps1}
+    PGPOOL_MAX: ${PGPOOL_MAX:-10}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  healthcheck:
+    test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+    interval: 10s
+    timeout: 6s
+    retries: 5
+    start_period: 10s
+  networks: [lab]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  volumes:
+    - ./docker/runtime:/app/runtime:ro
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: 5m
+      max-file: '2'
+
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:e5d2edd28b1f8d40a0a6c0c9cdc545b19b56a0d5d88f94bc11a97d970d4700d0
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-resiliencelab}
+      POSTGRES_USER: ${POSTGRES_USER:-resiliencelab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta scripts/start.ps1}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks: [lab]
+    logging: *logging
+
+  migrate:
+    image: resiliencelab-backend:section2
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    command: [node, src/migrate.js]
+    environment: &database-env
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:-resiliencelab}
+      PGUSER: ${POSTGRES_USER:-resiliencelab}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Ejecuta scripts/start.ps1}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?Ejecuta scripts/start.ps1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [lab]
+    logging: *logging
+
+  backend-1:
+    <<: *backend
+    environment:
+      <<: *api-env
+      INSTANCE_ID: backend-1
+
+  backend-2:
+    <<: *backend
+    profiles: [extra]
+    environment:
+      <<: *api-env
+      INSTANCE_ID: backend-2
+
+  backend-3:
+    <<: *backend
+    profiles: [extra]
+    environment:
+      <<: *api-env
+      INSTANCE_ID: backend-3
+
+  frontend:
+    image: resiliencelab-frontend:section2
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, wget, -q, --spider, 'http://127.0.0.1/health']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [lab]
+    logging: *logging
+
+  traefik:
+    image: traefik:v3.6@sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d
+    command:
+      - --entrypoints.web.address=:80
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --ping=true
+      - --log.level=INFO
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${APP_PORT:-8080}:80'
+    volumes:
+      - ./docker/traefik:/etc/traefik:ro
+    depends_on:
+      backend-1:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, traefik, healthcheck, --ping]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [lab]
+    logging: *logging
+
+  prometheus:
+    image: prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=3d
+      - --storage.tsdb.retention.size=256MB
+    ports:
+      - '127.0.0.1:${PROMETHEUS_PORT:-9090}:9090'
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/targets:/etc/prometheus/targets:ro
+      - prometheus_data:/prometheus
+    healthcheck:
+      test: [CMD, wget, -q, --spider, 'http://127.0.0.1:9090/-/ready']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [lab]
+    logging: *logging
+
+  grafana:
+    image: grafana/grafana:12.3.0@sha256:70d9599b186ce287be0d2c5ba9a78acb2e86c1a68c9c41449454d0fc3eeb84e8
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Ejecuta scripts/start.ps1}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+    ports:
+      - '127.0.0.1:${GRAFANA_PORT:-3000}:3000'
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, --spider, 'http://127.0.0.1:3000/api/health']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    networks: [lab]
+    logging: *logging
+
+  tests:
+    image: resiliencelab-backend:section2
+    profiles: [test]
+    command: [node, --test, --test-concurrency=1, /app/tests/validation.test.js, /app/tests/health.test.js, /app/tests/integration.test.js, /app/tests/section2.test.js]
+    environment:
+      <<: *database-env
+      BASE_URL: http://traefik
+      PROMETHEUS_URL: http://prometheus:9090
+      GRAFANA_URL: http://grafana:3000
+      GRAFANA_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GRAFANA_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Ejecuta scripts/start.ps1}
+      LAB_TOKEN: ${LAB_TOKEN:?Ejecuta scripts/start.ps1}
+      EXPECTED_REPLICAS: ${EXPECTED_REPLICAS:-2}
+    volumes:
+      - ./tests:/app/tests:ro
+      - ./artifacts:/app/artifacts
+    networks: [lab]
+    logging: *logging
+
+  k6:
+    image: grafana/k6:1.4.2@sha256:3656673de3f30424e8ebcfa46acd9558d83b6a43612d0f668ffeac953950c6c7
+    profiles: [test]
+    environment:
+      BASE_URL: http://traefik
+      LAB_TOKEN: ${LAB_TOKEN:?Ejecuta scripts/start.ps1}
+    volumes:
+      - ./tests/k6:/scripts:ro
+      - ./artifacts:/results
+    networks: [lab]
+    logging: *logging
+
+networks:
+  lab:
+volumes:
+  postgres_data:
+  prometheus_data:
+  grafana_data:

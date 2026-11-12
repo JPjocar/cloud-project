@@ -1,0 +1,580 @@
+RESILIENCELAB - REGISTRO DE CAMBIOS, DESCARGAS Y LIMPIEZA
+Fecha: 12 de noviembre de 2026 (America/Lima)
+Carpeta: C:\Users\jpjoc\Desktop\cloud_project
+ESTADO ACTUAL: secciones 1 y 2 implementadas. Este archivo conserva el registro
+inicial de la seccion 1 y una ACTUALIZACION SECCION 2 al final.
+Para la limpieza actual utiliza los comandos de esa actualizacion final.
+
+1. QUE SE HIZO
+
+Se leyo el prompt completo y se conservo el archivo original.
+Se construyo un portal local de matricula universitaria con:
+- Frontend HTML, CSS y JavaScript responsive servido por Nginx.
+- API REST Node.js/Express para cursos, matriculas, consultas y estado.
+- PostgreSQL con cinco cursos ficticios y migraciones versionadas.
+- Transacciones, bloqueo de fila, reserva atomica de cupos mediante trigger,
+  restriccion unica por estudiante/curso y validaciones de datos.
+- Dos instancias de backend, backend-1 y backend-2, con la misma imagen.
+- Traefik distribuyendo /api entre ambas; no se monto el socket de Docker.
+- Prometheus recolectando metricas reales de cada backend.
+- Grafana con datasource y dashboard provisionados automaticamente.
+- Health checks, reinicio unless-stopped y rotacion de logs.
+- Scripts PowerShell de diagnostico, inicio, estado, pruebas, logs y parada.
+- Pruebas automatizadas reales de concurrencia, duplicados y monitoreo.
+- README, guia basica de demostracion e informe de verificacion.
+
+El archivo .env se genero con claves aleatorias solo para este laboratorio.
+Esta ignorado por Git. No se utilizaron credenciales reales ni servicios cloud.
+Los resultados y los inventarios de la sesion se guardaron en artifacts/.
+El inventario completo de archivos aparece al final de este documento.
+
+2. PROGRAMAS DE WINDOWS: NO SE INSTALO NINGUNO
+
+Se reutilizaron Docker Desktop, Docker Compose, Node.js, npm, Git y PowerShell.
+No se uso winget ni un instalador. No se requirieron permisos de administrador.
+No se cambiaron PATH, politicas permanentes de PowerShell, configuracion de
+Windows, WSL2 ni Docker Desktop. No se reinicio el equipo.
+
+Python no aparecio en PATH. No se instalo porque el proyecto no lo necesita.
+No se instalaron PostgreSQL, Nginx, Traefik, Grafana, Prometheus ni k6 como
+programas de Windows. Estos servicios, salvo k6, se ejecutan en Docker.
+k6 corresponde a la seccion 2 y no se descargo ni implemento.
+
+Las peticiones de acceso fuera de la sesion restringida permitieron operar
+Docker y consultar el equipo; no equivalen a instalar programas ni elevar
+Windows a administrador.
+
+3. DEPENDENCIAS NPM: SOLAMENTE DENTRO DE DOCKER
+
+Dependencias directas de la imagen final:
+- express 5.3.0: servidor y rutas HTTP.
+- pg 8.23.1: conexiones y transacciones PostgreSQL.
+- @prometheus-io/client 0.16.1: instrumentacion real de metricas.
+
+package-lock.json fija sus dependencias transitivas y hashes. npm ci instalo
+83 paquetes en la imagen del backend y reporto cero vulnerabilidades en esa
+ejecucion. Esto no certifica la seguridad completa de todas las imagenes.
+
+Inicialmente se construyo con prom-client 15.1.3. npm aviso de su cambio de
+nombre y se sustituyo por @prometheus-io/client antes de las pruebas finales.
+Los registros de cache de construccion incluyen esa iteracion inicial.
+
+Para generar el lock se usaron contenedores temporales con --rm. No hay
+node_modules del proyecto en Windows ni instalaciones globales de npm.
+La cache de npm del contenedor temporal desaparecio con ese contenedor.
+
+4. IMAGENES DOCKER NUEVAS
+
+Se descargaron estas seis imagenes base. Los tamanos son los mostrados por
+Docker y NO deben sumarse como una medida exacta del espacio fisico en C:;
+pueden compartir capas y Docker utiliza un disco virtual WSL2.
+
+Imagen                         ID observado    Tamano mostrado
+node:24-alpine                 116b800c3754    244 MB
+postgres:17-alpine             e5d2edd28b1f    424 MB
+nginx:1.28-alpine              a8b39bd9cf0f     93,4 MB
+traefik:v3.6                   31267173a15b    251 MB
+prom/prometheus:v3.5.0         63805ebb8d2b    440 MB
+grafana/grafana:12.3.0         70d9599b186c    993 MB
+
+Se construyeron ademas:
+- resiliencelab-backend:section1, aproximadamente 259 MB.
+- resiliencelab-frontend:section1, aproximadamente 92,5 MB.
+
+Sus IDs cambian al reconstruir. Las imagenes base estan fijadas por digest
+SHA-256 en compose.yaml y los Dockerfiles; las versiones efectivas observadas
+fueron Node 24.22.3, PostgreSQL 17.11, Nginx 1.28.3 y Traefik 3.6.25.
+
+Las imagenes ya existentes antes del trabajo incluian odoo:19.0, odoo:20.0,
+postgres:15, postgres:17 y pgvector/pgvector:pg18. NO se eliminaron.
+postgres:17 y postgres:17-alpine son referencias diferentes: la primera ya
+estaba instalada y no debe incluirse en la limpieza de este proyecto.
+
+5. CONTENEDORES, RED Y VOLUMENES CREADOS
+
+Proyecto Compose: resiliencelab.
+Red: resiliencelab_lab.
+
+Contenedores persistentes del proyecto:
+- resiliencelab-postgres-1
+- resiliencelab-migrate-1 (termina con codigo 0 al aplicar/comprobar migraciones)
+- resiliencelab-backend-1-1
+- resiliencelab-backend-2-1
+- resiliencelab-frontend-1
+- resiliencelab-traefik-1
+- resiliencelab-prometheus-1
+- resiliencelab-grafana-1
+
+Las pruebas usan contenedores resiliencelab-tests-run-* con --rm.
+
+Volumenes nuevos, exclusivos del proyecto:
+- resiliencelab_postgres_data: cursos, matriculas y versiones de migracion.
+- resiliencelab_prometheus_data: series temporales de metricas.
+- resiliencelab_grafana_data: configuracion y usuarios de Grafana.
+
+No se modificaron ni borraron volumenes de los otros proyectos del equipo.
+Se publicaron solamente 127.0.0.1:8080, 127.0.0.1:3000 y 127.0.0.1:9090.
+El PostgreSQL existente en el puerto 5432 de Windows no se detuvo.
+
+6. ESPACIO Y MEMORIA: MEDICIONES DE LA SESION
+
+Antes del proyecto, docker system df informaba:
+- Imagenes: 13,78 GB en total.
+- Volumenes: 1,095 GB en total.
+- Cache de construccion: 2,271 GB, 41 registros.
+
+Una muestra con el proyecto construido y activo informo:
+- Imagenes: 16,24 GB en total, aumento aproximado de 2,46 GB.
+- Volumenes: 1,194 GB en total, aumento aproximado de 99 MB.
+- Cache de construccion: 2,391 GB, aumento aproximado de 120 MB.
+
+Estos son totales de Docker del equipo, medidos en momentos distintos;
+no equivalen a una suma exacta de ocupacion fisica ni a espacio garantizado
+que Windows recuperara inmediatamente. Las reconstrucciones y el uso futuro
+pueden modificar estos valores. artifacts/docker-inventory.txt conserva la
+fotografia final de imagenes, volumenes y docker system df.
+
+Docker dispone de unos 7,38 GiB de RAM. Los siete servicios sumaban unos
+262 MiB en una muestra de docker stats, sin contar toda la sobrecarga de WSL2
+y Docker Desktop. El equipo tenia poca RAM libre con otras aplicaciones
+abiertas; puedes detener el laboratorio cuando no lo utilices.
+
+7. PRUEBAS Y PROBLEMAS CORREGIDOS
+
+- Construccion real de las imagenes: correcta.
+- Inicio, migraciones, conexion PostgreSQL y siete servicios saludables.
+- Suite: 12 pruebas aprobadas, 0 fallidas.
+- 40 solicitudes concurrentes para 5 cupos: 5 confirmadas y 35 rechazadas.
+- 20 solicitudes duplicadas simultaneas: 1 confirmada y 19 rechazadas.
+- Restricciones y trigger probados tambien mediante INSERT SQL directo.
+- Traefik atendio solicitudes desde backend-1 y backend-2.
+- Prometheus recolecto ambas instancias y se comprobo un incremento real
+  del contador despues de seis consultas adicionales.
+- Grafana confirmo dashboard aprovisionado y datasource saludable.
+- Validaciones de Nginx y Prometheus correctas.
+- Sintaxis de los scripts PowerShell correcta.
+- Se ejecuto un ciclo de parada/reinicio que conserva volumenes.
+
+Se corrigio la captura de stderr de Docker en Windows PowerShell 5.1 y el
+rechazo de filtros de consulta mal escritos. Tras el reinicio se ajusto la
+prueba de metricas para esperar que Prometheus recoja los contadores actuales
+de ambas instancias antes de medir un incremento; una muestra persistida
+anterior al reinicio no es una referencia valida. El aviso de prom-client se
+resolvio utilizando el paquete mantenido por Prometheus.
+
+No habia un navegador conectado a esta sesion. NO se ejecutaron pruebas de
+clics ni una inspeccion visual desktop/movil. Queda esa revision manual con
+docs/GUIA_SECCION_1.md. Se verifico la entrega HTTP de HTML, CSS y JavaScript.
+
+Evidencias principales:
+- artifacts/tests-latest.txt
+- artifacts/environment.txt
+- artifacts/lifecycle.txt
+- artifacts/docker-inventory.txt
+- artifacts/build-cache.jsonl
+- docs/VERIFICACION_SECCION_1.md
+
+8. COMO DETENERLO SIN BORRAR DATOS
+
+Abre PowerShell en la carpeta del proyecto:
+
+Set-Location 'C:\Users\jpjoc\Desktop\cloud_project'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop.ps1
+
+Esto elimina los contenedores y la red del proyecto, conserva los tres
+volumenes y las imagenes. Para retomarlo ejecuta scripts/start.ps1.
+
+9. COMO ELIMINARLO DESPUES DE LA PRESENTACION
+
+Estos pasos son instrucciones para que los ejecutes CUANDO DECIDAS BORRAR
+el laboratorio. NO se ejecutaron durante la implementacion.
+
+A. Guarda fuera del proyecto los archivos o resultados que quieras conservar.
+   Si necesitas mantener las matriculas, puedes exportar sus datos antes de
+   borrar el volumen desde una herramienta de PostgreSQL. No elimines datos
+   que todavia necesites para tu exposicion o para la seccion 2.
+
+B. En PowerShell, desde esta carpeta, elimina solo el proyecto y sus volumenes:
+
+Set-Location 'C:\Users\jpjoc\Desktop\cloud_project'
+docker compose -p resiliencelab -f .\compose.yaml down --volumes --remove-orphans
+
+   Este comando BORRA DEFINITIVAMENTE los tres volumenes del laboratorio,
+   incluidas matriculas, metricas e inicio de sesion de Grafana. No usa una
+   limpieza global de Docker. Conserva compose.yaml y .env hasta terminarlo.
+
+C. Retira las dos imagenes construidas para este proyecto:
+
+docker image rm resiliencelab-backend:section1 resiliencelab-frontend:section1
+
+D. Si no las reutilizaste en otro trabajo, retira las seis imagenes descargadas:
+
+docker image rm node:24-alpine postgres:17-alpine nginx:1.28-alpine traefik:v3.6 prom/prometheus:v3.5.0 grafana/grafana:12.3.0
+
+   No agregues --force. Si Docker indica que una imagen esta usada por otro
+   contenedor o referencia, conservala y revisa docker ps -a / docker image ls.
+   No borres postgres:17, postgres:15, Odoo ni pgvector: ya existian.
+
+E. Cache de construccion: tambien puede ocupar espacio fuera de la carpeta.
+   artifacts/project-build-cache-ids.txt registra los IDs creados durante las
+   construcciones de esta sesion. El inventario JSON tiene fecha y descripcion.
+   Revisa esa lista antes de usar la limpieza selectiva siguiente:
+
+Get-Content .\artifacts\project-build-cache-ids.txt | ForEach-Object {
+    docker buildx prune --filter "id=$_" --force
+}
+
+   Este filtro se aplica a cada ID registrado, no a toda la cache del equipo.
+   Puede requerir otra pasada si un registro tenia descendientes todavia en
+   uso. Las construcciones que hagas despues pueden crear IDs adicionales.
+   No uses docker system prune -a, docker volume prune ni una limpieza global
+   de buildx: tambien pueden afectar recursos previos de otros trabajos.
+   Referencia: https://docs.docker.com/reference/cli/docker/buildx/prune/
+
+F. Comprueba el resultado:
+
+docker system df
+docker image ls
+docker volume ls
+
+G. Copia este TXT fuera si quieres conservarlo. Cierra terminales que esten
+   usando la carpeta y elimina cloud_project desde el Explorador de archivos
+   cuando ya no necesites su codigo. Vaciar la Papelera libera el espacio de
+   esos archivos de Windows. Borrar solo la carpeta NO elimina los recursos
+   de Docker de los pasos anteriores.
+
+Docker Desktop/WSL2 guarda sus datos en un disco virtual. Tras retirar recursos,
+el espacio puede quedar reutilizable dentro de Docker sin que el archivo del
+disco virtual se reduzca inmediatamente en Windows. No se compacto ni se
+modifico ese disco; no elimines manualmente archivos VHDX de Docker o WSL.
+No necesitas desinstalar Docker Desktop, Node.js o Git por este trabajo:
+ya estaban instalados y pueden servirte para otros proyectos.
+
+10. COMO VOLVER A EJECUTAR Y DIRECCIONES
+
+Set-Location 'C:\Users\jpjoc\Desktop\cloud_project'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
+
+Aplicacion: http://localhost:8080
+Grafana: http://localhost:3000/d/resiliencelab-mvp
+Prometheus: http://localhost:9090
+Usuario y clave locales de Grafana: consultar .env.
+Pruebas: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test.ps1
+
+11. SECCION 2: PENDIENTE AL CIERRE HISTORICO DE LA SECCION 1
+
+Quedan para una autorizacion explicita: idempotencia, comparacion de una y
+tres replicas, k6, fallos controlados, recuperacion y degradacion, monitoreo
+avanzado, mejoras de interfaz, documentacion academica y guion profesional.
+El MVP no ofrece recuperacion frente a perdida del equipo fisico ni replica
+de PostgreSQL. La revision visual manual de la seccion 1 tambien queda
+declarada como limite de verificacion de esta sesion.
+
+12. INVENTARIO DE ARCHIVOS
+
+El listado adjunto al final identifica los archivos entregados. prompt_master.md
+es el archivo preexistente y no se modifico. .env contiene claves locales;
+no se copian aqui sus valores. artifacts/ puede crecer con futuras pruebas.
+
+Archivos presentes al cierre:
+.dockerignore
+.env
+.env.example
+.gitignore
+artifacts\build-cache.jsonl
+artifacts\docker-inventory.txt
+artifacts\environment.txt
+artifacts\lifecycle.txt
+artifacts\project-build-cache-ids.txt
+artifacts\tests-latest.txt
+backend\package.json
+backend\package-lock.json
+backend\src\app.js
+backend\src\db.js
+backend\src\enrollments.js
+backend\src\migrate.js
+backend\src\server.js
+compose.yaml
+database\migrations\001_schema.sql
+database\migrations\002_seed.sql
+docker\backend.Dockerfile
+docker\frontend.Dockerfile
+docker\nginx.conf
+docker\traefik\dynamic.yml
+docs\GUIA_SECCION_1.md
+docs\VERIFICACION_SECCION_1.md
+frontend\app.js
+frontend\index.html
+frontend\styles.css
+monitoring\grafana\dashboards\resiliencelab.json
+monitoring\grafana\provisioning\dashboards\default.yml
+monitoring\grafana\provisioning\datasources\prometheus.yml
+monitoring\prometheus\prometheus.yml
+prompt_master.md
+README.md
+REGISTRO_CAMBIOS_Y_LIMPIEZA.txt
+scripts\check-env.ps1
+scripts\common.ps1
+scripts\logs.ps1
+scripts\start.ps1
+scripts\status.ps1
+scripts\stop.ps1
+scripts\test.ps1
+tests\integration.test.js
+tests\validation.test.js
+
+==========================================================================
+ACTUALIZACION SECCION 2 - 12 DE NOVIEMBRE DE 2026 (AMERICA/LIMA)
+ESTA ACTUALIZACION DESCRIBE EL ESTADO ACTUAL DEL PROYECTO
+==========================================================================
+
+A. AUTORIZACION Y ALCANCE
+
+El usuario autorizo continuar con la seccion 2. Se leyo nuevamente el prompt
+completo y se ejecutaron las 12 pruebas de la seccion 1 antes de editar.
+Se amplio el proyecto existente. No se sustituyo por otro ni se borro el
+prompt, la base de datos o los volumenes originales.
+
+B. CAMBIOS IMPLEMENTADOS
+
+- Separacion de conexion, reglas de matricula, consultas, metricas,
+  configuracion de ejecucion y logs en modulos del backend.
+- Idempotencia opcional mediante Idempotency-Key: hash, bloqueo transaccional
+  y respuesta confirmada en PostgreSQL, compartida entre replicas y reinicios.
+- Rol resiliencelab_api sin superusuario, DDL, DELETE ni UPDATE directo de
+  cupos. Funciones de bloqueo y reserva acotadas, con permisos del propietario.
+- Liveness /live separada de readiness /ready con consulta real PostgreSQL.
+- Logs JSON con request ID, instancia, ruta normalizada, estado y duracion;
+  no se registran cuerpos de estudiantes, claves o tokens.
+- Configuracion reproducible de una, dos y tres replicas. Dos por defecto.
+- Sondeo real de instancias y vista de estado con hora de comprobacion.
+- Vistas de matricula, cursos/cupos y estado, con enlaces a monitoreo,
+  resultados reales y eventos; conservacion de clave al reintentar una
+  matricula pendiente durante la misma sesion de pagina.
+- Dos migraciones nuevas: 003_section2.sql y 004_course_lock.sql.
+- Tablas idempotency_requests, lab_runs y lab_events, sin vaciar las anteriores.
+- k6 en Docker: comparacion de carga, fallo/recuperacion y degradacion.
+- Cien solicitudes concurrentes para diez cupos con verificacion SQL.
+- Exportacion de resumenes JSON/CSV y muestras reales de CPU/memoria Docker.
+- Dashboard Grafana de 17 paneles, p95, recursos Node, comparaciones y eventos.
+- Anotaciones reales de Grafana y sondeo de archivos cada 30 segundos para
+  recargar correctamente el dashboard desde los montajes de Windows.
+- Guion de exposicion, metodologia, diagramas Mermaid, resultados, limites
+  y posible despliegue empresarial/cloud explicado sin implementarlo.
+- Prueba de persistencia tras reinicio y de arranque aislado desde cero.
+
+El script stop.ps1 incluye el perfil extra para retirar tambien los
+contenedores opcionales, conservando sus datos. Los escenarios se ejecutan
+secuencialmente; comparten configuracion de rutas y targets.
+
+C. QUE SE INSTALO O DESCARGO EN ESTA SECCION
+
+Programas de Windows instalados: NINGUNO.
+Dependencias npm nuevas: NINGUNA. Se reutilizan Express, pg y el cliente de
+Prometheus bloqueados en package-lock.json. No se creo node_modules en Windows.
+
+Nueva imagen descargada:
+grafana/k6:1.4.2
+ID: 3656673de3f3
+Digest: sha256:3656673de3f30424e8ebcfa46acd9558d83b6a43612d0f668ffeac953950c6c7
+Tamano mostrado por Docker: 111 MB.
+
+Nuevas imagenes construidas:
+resiliencelab-backend:section2  - ID f687fbb84d2f - 259 MB mostrados.
+resiliencelab-frontend:section2 - ID 1b4d4a6539fd - 92,5 MB mostrados.
+
+Las etiquetas section1 se conservaron. Los tamanos completos de las imagenes
+comparten capas, por lo que no deben sumarse como espacio fisico adicional.
+No se instalaron k6, PostgreSQL, Grafana ni otras herramientas globalmente.
+No se cambio Windows, WSL2, PATH, firewall o la politica permanente de
+PowerShell. No se reinicio el equipo ni se pidio una consola de administrador.
+
+Se agregaron API_DB_PASSWORD y LAB_TOKEN aleatorios a .env, conservando las
+credenciales anteriores. No se reproducen sus valores en este registro.
+
+D. RECURSOS DOCKER NUEVOS O CONSERVADOS
+
+Proyecto principal: resiliencelab.
+Imagenes activas de aplicacion: etiquetas section2.
+Nuevo contenedor opcional: resiliencelab-backend-3-1.
+Al cierre queda detenido porque el estado normal usa dos backends.
+
+Se reutilizaron los tres volumenes principales:
+resiliencelab_postgres_data
+resiliencelab_prometheus_data
+resiliencelab_grafana_data
+
+Las herramientas utilizan contenedores temporales tests y k6. Se retiraron
+los que se crearon en la sesion al terminar sus tareas.
+
+La prueba de arranque desde cero creo el proyecto aislado:
+resiliencelab-freshcheck-20261112144835
+
+Sus contenedores y red ya se retiraron. Se CONSERVARON estos tres volumenes:
+resiliencelab-freshcheck-20261112144835_postgres_data
+resiliencelab-freshcheck-20261112144835_prometheus_data
+resiliencelab-freshcheck-20261112144835_grafana_data
+
+El prompt exige autorizacion antes de borrar volumenes persistentes, por
+eso no se eliminaron, aunque sean de la comprobacion aislada. Sus nombres
+tambien estan en artifacts/freshcheck.json. Repetir test-fresh-start.ps1
+crea otros tres volumenes con sufijo nuevo: no hace falta repetirlo para
+una demostracion normal.
+
+E. ESPACIO OBSERVADO AL FINAL
+
+docker system df del equipo completo:
+Imagenes: 18, 16,34 GB en total.
+Volumenes: 24, 1,299 GB en total.
+Cache de construccion: 76 registros, 2,391 GB en total.
+
+Respecto a la fotografia del cierre de seccion 1, los totales Docker de
+imagenes aumentaron aproximadamente 0,10 GB y los volumenes 0,105 GB.
+Son aproximaciones de Docker, con capas compartidas y redondeo; no equivalen
+a espacio fisico garantizado que Windows liberara inmediatamente.
+
+Los reportes de cache identifican los registros nuevos de esta seccion sin
+mezclarlos con los de otros proyectos. all-project-build-cache-ids.txt une
+los IDs registrados de ambas secciones para la limpieza posterior.
+
+La memoria libre observada al cierre fue aproximadamente 1,17 GiB de los
+15,25 GiB fisicos del equipo. El laboratorio principal quedo activo; puedes
+detenerlo con stop.ps1 cuando no lo necesites. La memoria del host incluye
+otras aplicaciones y la sobrecarga de Docker/WSL2.
+
+F. PRUEBAS EJECUTADAS Y RESULTADOS
+
+- Regresion previa: 12 correctas, 0 fallidas.
+- Suite final del proyecto principal: 17 correctas, 0 fallidas.
+- Arranque aislado con base inicialmente vacia: 17 correctas, 0 fallidas.
+- Persistencia tras reiniciar ambas replicas: mismo ID y respuesta idempotente;
+  contador de un solo cupo, fixture retirado despues.
+- Idempotencia concurrente: 12 solicitudes, una sola matricula y 11 replays.
+- Alta concurrencia: 100 solicitudes, 10 cupos, 10 confirmaciones y 90 rechazos.
+- Comparacion k6: dos ejecuciones por configuracion, 20 s, 10 usuarios
+  virtuales y pausa de 50 ms, en orden 1-3-3-1.
+  Media RPS con una replica: 184,69.
+  Media RPS con tres replicas: 185,27.
+  Diferencia pequena, aproximadamente 0,31 %; no demuestra una mejora general.
+- Caida bajo trafico durante 35 s: 0,85 % de errores reales en toda la ventana.
+  Tras converger se comprobaron 20 respuestas de backend-1; tras recuperar
+  backend-2 se confirmo que esa instancia volvio a recibir trafico.
+- Degradacion de lectura: media 3,36 ms sin retraso y 254,21 ms con 250 ms
+  agregados; 0 % de errores HTTP en esas dos ejecuciones.
+- Dashboard: 17 paneles provisionados y sus consultas PromQL validas;
+  24 anotaciones reales al comprobarlos.
+- Nginx, Prometheus, Compose y sintaxis PowerShell/JavaScript: correctos.
+- Cinco cursos originales conservados, cero fixtures TEST-* y cero cursos
+  con contador distinto al numero de matriculas reales al finalizar.
+
+Se corrigieron el permiso necesario para bloquear cursos sin dar UPDATE a la
+API, la seleccion de series actuales de Prometheus, una interpolacion de
+PowerShell y la recarga del dashboard por sondeo en Windows.
+
+No habia navegador conectado. No se ejecutaron clics, capturas ni revision
+visual desktop/movil. La entrega HTTP y la logica de servidor si se probaron.
+Para la revision manual utiliza docs/DEMO.md.
+
+G. DOCUMENTACION Y EVIDENCIA NUEVA
+
+README.md: instrucciones y estado actual.
+docs/ARQUITECTURA.md: problema, objetivos, componentes, secuencia, despliegue,
+  datos, consistencia, balanceo, seguridad, resiliencia y limites.
+docs/PRUEBAS.md: metodologia y comandos reproducibles.
+docs/RESULTADOS.md: cifras reales, recursos y conclusiones fundamentadas.
+docs/DEMO.md: demostracion y guion de exposicion.
+docs/VERIFICACION_SECCION_2.md: comprobaciones finales y limitaciones.
+
+artifacts/results.json y artifacts/results.csv: siete resumenes k6 guardados.
+artifacts/baseline-*.json y *-resources.csv: comparacion y muestras originales.
+artifacts/failure-*.json: carga y observaciones de caida/recuperacion.
+artifacts/degradation-*.json: carga con y sin demora.
+artifacts/concurrency-20261112-144506.json: comprobacion de cien solicitudes.
+artifacts/section1-baseline.txt: regresion antes de modificar el MVP.
+artifacts/tests-latest.txt: suite final de 17 pruebas.
+artifacts/freshcheck-tests.txt y freshcheck.json: arranque aislado.
+artifacts/persistence-result.json: idempotencia despues de reiniciar.
+artifacts/monitoring-final.json: validacion de los 17 paneles y anotaciones.
+artifacts/images-after-section2.txt y docker-inventory-section2.txt: inventario.
+artifacts/section2-build-cache-ids.txt: cache nueva de esta seccion.
+artifacts/all-project-build-cache-ids.txt: cache registrada de ambas secciones.
+
+H. COMANDOS ACTUALES PARA LIMPIAR DESPUES DE LA EXPOSICION
+
+Estas instrucciones NO se ejecutaron durante la implementacion. Ejecutalas
+cuando decidas eliminar datos y recursos del proyecto. Primero conserva fuera
+de la carpeta el codigo, reportes o matriculas que todavia necesites.
+
+1) DETENER SIN BORRAR DATOS:
+
+Set-Location 'C:\Users\jpjoc\Desktop\cloud_project'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop.ps1
+
+2) BORRAR DEFINITIVAMENTE LOS DATOS DEL PROYECTO PRINCIPAL, si ya no se necesitan:
+
+docker compose --profile extra -p resiliencelab -f .\compose.yaml down --volumes --remove-orphans
+
+Este comando elimina las matriculas y metricas del laboratorio. No lo ejecutes
+si quieres conservarlas o seguir trabajando en la presentacion.
+
+3) BORRAR LOS VOLUMENES CONSERVADOS DE LA COMPROBACION AISLADA:
+
+docker volume rm resiliencelab-freshcheck-20261112144835_postgres_data resiliencelab-freshcheck-20261112144835_prometheus_data resiliencelab-freshcheck-20261112144835_grafana_data
+
+Son los tres volumenes exactos creados en esta sesion. No utilices una limpieza
+global. Si repetiste la comprobacion, revisa docker volume ls y sus manifiestos
+antes de retirar otros nombres. No agregues --force si Docker informa uso.
+
+4) RETIRAR LAS IMAGENES DE APLICACION DE AMBAS SECCIONES:
+
+docker image rm resiliencelab-backend:section2 resiliencelab-frontend:section2 resiliencelab-backend:section1 resiliencelab-frontend:section1
+
+5) RETIRAR LAS IMAGENES DESCARGADAS, SOLO SI NO LAS REUTILIZASTE EN OTRO PROYECTO:
+
+docker image rm grafana/k6:1.4.2 node:24-alpine postgres:17-alpine nginx:1.28-alpine traefik:v3.6 prom/prometheus:v3.5.0 grafana/grafana:12.3.0
+
+No agregues --force. No incluyas postgres:17, postgres:15, Odoo ni pgvector,
+que existian previamente. Si una imagen sigue usada o tiene otras referencias,
+revisala y conservala hasta conocer su uso.
+
+6) RETIRAR SELECTIVAMENTE LA CACHE REGISTRADA DE ESTE TRABAJO:
+
+Get-Content .\artifacts\all-project-build-cache-ids.txt | ForEach-Object {
+    docker buildx prune --filter "id=$_" --force
+}
+
+Revisa el inventario antes de ejecutar. Los IDs desaparecidos simplemente
+pueden no liberar nada. Puede requerirse otra pasada por dependencias entre
+registros. Las futuras construcciones pueden crear otros IDs. No uses docker
+system prune -a, docker volume prune ni una limpieza global de buildx: afectan
+tambien otros proyectos del equipo.
+
+7) COMPROBAR ESPACIO Y ELIMINAR LA CARPETA CUANDO YA NO SE NECESITE:
+
+docker system df
+docker image ls
+docker volume ls
+
+Copia este TXT fuera si deseas conservarlo. Cierra las terminales que esten
+en cloud_project y elimina la carpeta desde el Explorador. Borrar solo la
+carpeta no elimina recursos Docker. El disco virtual WSL2 puede reutilizar
+espacio sin reducir de inmediato su archivo en C:. No se compacto ese disco.
+No necesitas desinstalar programas de Windows por este trabajo.
+
+I. ESTADO DE ENTREGA
+
+Secciones 1 y 2 implementadas y comprobaciones disponibles ejecutadas.
+Estado normal activo: dos replicas de backend.
+Aplicacion: http://localhost:8080
+Grafana: http://localhost:3000/d/resiliencelab-mvp
+Prometheus: http://localhost:9090
+Credenciales locales: consultar .env.
+Limite declarado: revision visual manual pendiente por falta de navegador
+conectado. No se afirma alta disponibilidad del equipo ni de PostgreSQL.
+
+ACTUALIZACION DE DOCUMENTACION PARA PRINCIPIANTES
+Se creo docs/GUIA_PRINCIPIANTES.md con instrucciones desde cero: componentes,
+inicio, matricula, balanceo, Grafana, pruebas, interpretacion y exposicion.
+Se agrego un enlace a esa guia en README.md y se actualizo este registro.
+Se consulto el estado de Docker sin modificar servicios ni ejecutar cargas.
+No se instalaron programas, paquetes o imagenes adicionales para esta guia.

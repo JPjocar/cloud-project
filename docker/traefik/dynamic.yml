@@ -1,0 +1,49 @@
+{
+    "http":  {
+                 "services":  {
+                                  "frontend":  {
+                                                   "loadBalancer":  {
+                                                                        "servers":  [
+                                                                                        {
+                                                                                            "url":  "http://frontend:80"
+                                                                                        }
+                                                                                    ]
+                                                                    }
+                                               },
+                                  "backend":  {
+                                                  "loadBalancer":  {
+                                                                       "healthCheck":  {
+                                                                                           "path":  "/ready",
+                                                                                           "interval":  "2s",
+                                                                                           "timeout":  "1s"
+                                                                                       },
+                                                                       "servers":  [
+                                                                                       {
+                                                                                           "url":  "http://backend-1:3000"
+                                                                                       },
+                                                                                       {
+                                                                                           "url":  "http://backend-2:3000"
+                                                                                       }
+                                                                                   ]
+                                                                   }
+                                              }
+                              },
+                 "routers":  {
+                                 "frontend":  {
+                                                  "rule":  "PathPrefix(`/`)",
+                                                  "service":  "frontend",
+                                                  "entryPoints":  [
+                                                                      "web"
+                                                                  ]
+                                              },
+                                 "api":  {
+                                             "priority":  100,
+                                             "rule":  "PathPrefix(`/api`)",
+                                             "service":  "backend",
+                                             "entryPoints":  [
+                                                                 "web"
+                                                             ]
+                                         }
+                             }
+             }
+}

@@ -1,0 +1,18 @@
+[
+    {
+        "targets":  [
+                        "backend-1:3000"
+                    ],
+        "labels":  {
+                       "replica":  "backend-1"
+                   }
+    },
+    {
+        "targets":  [
+                        "backend-2:3000"
+                    ],
+        "labels":  {
+                       "replica":  "backend-2"
+                   }
+    }
+]
