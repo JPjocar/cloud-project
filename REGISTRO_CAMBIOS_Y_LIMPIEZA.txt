@@ -578,3 +578,21 @@ inicio, matricula, balanceo, Grafana, pruebas, interpretacion y exposicion.
 Se agrego un enlace a esa guia en README.md y se actualizo este registro.
 Se consulto el estado de Docker sin modificar servicios ni ejecutar cargas.
 No se instalaron programas, paquetes o imagenes adicionales para esta guia.
+
+ACTUALIZACION: IMAGEN DE ARQUITECTURA - 29 DE NOVIEMBRE DE 2026
+Se revisaron compose.yaml, Traefik, Prometheus, Grafana y los scripts para
+crear una imagen local detallada de la arquitectura realmente configurada.
+Archivos nuevos:
+- docs/arquitectura-completa.png: 4000 x 3320 pixeles, 475689 bytes al crearla.
+- docs/generar-arquitectura.ps1: fuente reproducible del diagrama; utiliza
+  System.Drawing incluido en Windows, sin paquetes adicionales.
+Se agrego un enlace a la imagen en docs/ARQUITECTURA.md.
+Se inspecciono visualmente la imagen y se corrigieron textos recortados y
+etiquetas que se cruzaban con conectores.
+No se instalaron programas ni dependencias; no se iniciaron o modificaron
+contenedores, no se descargaron imagenes Docker y no se cambiaron datos.
+La creacion del documento externo en Lucid fue rechazada por la revision
+automatica por envio de arquitectura no publica a un destino externo sin
+autorizacion explicita. No se creo ese documento; el PNG se genero localmente.
+Para retirar estos archivos despues de la presentacion basta eliminar el PNG
+y su script local de docs/, o la carpeta del proyecto cuando ya no se necesite.

@@ -1,5 +1,7 @@
 # ResilienceLab: arquitectura y decisiones
 
+La [imagen completa de la arquitectura](arquitectura-completa.png) representa los contenedores, las conexiones principales, los puertos, los volúmenes y el recorrido de una matrícula. Incluye la tercera réplica opcional y las herramientas temporales de pruebas. Es una vista de la configuración del proyecto, no una captura de su estado en ejecución. El archivo `generar-arquitectura.ps1` permite regenerarla localmente mediante System.Drawing de Windows.
+
 ## Problema
 
 Una matrícula universitaria concentra solicitudes simultáneas sobre recursos limitados: los cupos de un curso. Si dos procesos leen el mismo cupo disponible y confirman sin coordinación, pueden sobreasignarlo. Una sola instancia también deja de atender solicitudes cuando se detiene. La solución debe distinguir consistencia de datos, distribución de tráfico y disponibilidad: replicar el backend no resuelve por sí solo la disponibilidad de la base de datos ni la del equipo físico.
